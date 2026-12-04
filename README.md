@@ -425,6 +425,18 @@ To change the start-up screen, edit the colours in `setup/plymouth` or replace
 `omarchy plymouth preview`, which writes a PNG and changes nothing. Remove the
 change with `omarchy plymouth reset`.
 
+Omarchy updates undo the branding. The `omarchy-settings` package owns the
+theme files in `/usr/share/plymouth/themes/omarchy` and
+`/usr/share/sddm/themes/omarchy`, so every upgrade of that package puts the
+stock theme back. `bootstrap` cannot see this, because nothing in the repo
+changed. The `omarchy` package therefore stows a post-update hook,
+`hooks/post-update.d/plymouth.hook`. `omarchy update` runs it after the
+upgrade and before it offers to reboot. The hook compares the installed logos
+with `setup/plymouth-logo.png`. When they differ, it runs `setup/plymouth`
+again. An update that left the theme alone skips the slow initramfs rebuild. An
+upgrade done with plain `pacman` or `yay` does not run Omarchy hooks. After one
+of those, run `./bootstrap --force-setup`.
+
 ## What this repo does not contain
 
 - **Secrets and application data** — browser profiles, `1Password/`, `gh/`,
