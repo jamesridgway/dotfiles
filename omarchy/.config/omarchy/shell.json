@@ -69,7 +69,8 @@
         {
           "id": "omarchy.tray",
           "pinned": [
-            "Slack_status_icon_1"
+            "Slack_status_icon_1",
+            "Todoist_status_icon_1"
           ],
           "hidden": []
         },
