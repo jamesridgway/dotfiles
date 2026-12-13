@@ -1,34 +1,18 @@
 {
-  "version": 1,
-  "idle": {
-    "screensaver": 150,
-    "lock": 300
-  },
   "bar": {
-    "position": "top",
-    "transparent": false,
     "centerAnchor": "omarchy.clock",
     "layout": {
-      "left": [
-        {
-          "id": "omarchy.menu"
-        },
-        {
-          "id": "omarchy.workspaces"
-        }
-      ],
       "center": [
         {
           "id": "omarchy.indicators"
         },
         {
-          "id": "omarchy.clock",
           "format": "HH:mm:ss - ddd, d MMM yyyy",
           "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
         },
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "London",
@@ -50,7 +34,8 @@
               "name": "New York",
               "zone": "America/New_York"
             }
-          ]
+          ],
+          "id": "omarchy.elsewhen"
         },
         {
           "id": "omarchy.keyboard-layout"
@@ -62,17 +47,27 @@
           "id": "omarchy.system-update"
         }
       ],
+      "centerBegin": [],
+      "centerEnd": [],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        }
+      ],
       "right": [
         {
           "id": "jamesridgway.woocommerce"
         },
         {
+          "hidden": [],
           "id": "omarchy.tray",
           "pinned": [
             "Slack_status_icon_1",
             "Todoist_status_icon_1"
-          ],
-          "hidden": []
+          ]
         },
         {
           "id": "omarchy.tailscale"
@@ -90,6 +85,9 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
@@ -99,8 +97,19 @@
           "id": "omarchy.power",
           "showPercentage": true
         }
-      ]
-    }
+      ],
+      "tray": []
+    },
+    "position": "top",
+    "transparent": false
   },
-  "plugins": []
+  "dock": {
+    "visibility": "hidden"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [],
+  "version": 1
 }
