@@ -23,7 +23,7 @@ omarchy/.config/omarchy/branding/about.txt   ->   ~/.config/omarchy/branding/abo
 
 | Package     | Contents                                                                                                 |
 |-------------|----------------------------------------------------------------------------------------------------------|
-| `omarchy`   | About text, screensaver text, `shell.json` (bar layout, idle times), wallpaper, post-update hook         |
+| `omarchy`   | About text, screensaver text, `shell.json` (bar layout, idle times), wallpaper, hooks                    |
 | `hypr`      | `bindings.lua`, `monitors.lua`, the per-host files in `hypr/hosts/`                                      |
 | `kitty`     | Terminal configuration                                                                                   |
 | `btop`      | Resource monitor                                                                                         |
@@ -386,12 +386,11 @@ package, and `bootstrap` never stows it.
 
 There are two scripts at present.
 
-`setup/plymouth` — Plymouth draws the screen during start-up, which includes
-the prompt for the disk encryption passphrase. The script gives a background
-colour, a text colour and a logo to `omarchy-plymouth-set`. That command also
-makes the SDDM login screen agree with those colours. It then builds the
-initramfs again, because the theme goes inside the initramfs. There is no
-second command to run.
+`setup/splash` — gives the Curve colours to the boot splash, which includes the
+prompt for the disk encryption passphrase, and to the login screen and the
+shutdown icon. It uses `omarchy-theme-set-splash-colors`. Only the colours can
+change: the logo is the Omarchy wordmark, which Omarchy draws in code. The
+script does not build the initramfs again.
 
 `setup/wallpaper` — the stow phase links the Curve wallpaper from the
 `omarchy` package into `~/.config/omarchy/backgrounds/tokyo-night/`, which
@@ -399,11 +398,10 @@ adds it to the Omarchy background switcher (`Super+Ctrl+Space`). This script
 then makes it the current background with `omarchy-theme-bg-set`. On a machine
 whose theme is not tokyo-night, the script changes nothing.
 
-These scripts need root and they are slow, so `bootstrap` runs a script only
-when something changed. It makes a SHA-256 hash of the script. The hash also
-covers each file next to the script whose name starts with the name of the
-script. `setup/plymouth` and
-`setup/plymouth-logo.png` are therefore hashed together, and a change to either
+These scripts change the system and can need root, so `bootstrap` runs a script
+only when something changed. It makes a SHA-256 hash of the script. The hash
+also covers each file next to the script whose name starts with the name of the
+script, so a script and its assets are hashed together. A change to either
 one causes a new run. `bootstrap` keeps the hash of the last good run in
 `.state/`. `.gitignore` excludes that directory, because the hash describes the
 machine and not the repo. A new machine has no `.state/`, so each script runs
@@ -420,22 +418,19 @@ Start `./bootstrap` from a terminal. The scripts need a password for sudo, and
 job has no terminal. Such a run reports that it cannot ask for a password, and
 it makes no change.
 
-To change the start-up screen, edit the colours in `setup/plymouth` or replace
-`setup/plymouth-logo.png`. Then run `./bootstrap`. Look at a change first with
-`omarchy plymouth preview`, which writes a PNG and changes nothing. Remove the
-change with `omarchy plymouth reset`.
+To change the colours of the start-up screen, edit them in `setup/splash`. Then
+run `./bootstrap`.
 
-Omarchy updates undo the branding. The `omarchy-settings` package owns the
-theme files in `/usr/share/plymouth/themes/omarchy` and
-`/usr/share/sddm/themes/omarchy`, so every upgrade of that package puts the
-stock theme back. `bootstrap` cannot see this, because nothing in the repo
-changed. The `omarchy` package therefore stows a post-update hook,
-`hooks/post-update.d/plymouth.hook`. `omarchy update` runs it after the
-upgrade and before it offers to reboot. The hook compares the installed logos
-with `setup/plymouth-logo.png`. When they differ, it runs `setup/plymouth`
-again. An update that left the theme alone skips the slow initramfs rebuild. An
-upgrade done with plain `pacman` or `yay` does not run Omarchy hooks. After one
-of those, run `./bootstrap --force-setup`.
+Omarchy puts the colours of the theme back each time that the theme changes.
+The `omarchy` package therefore stows two hooks that run `setup/splash` again:
+`hooks/theme-set.d/splash.hook` after a theme change, and
+`hooks/post-update.d/splash.hook` after `omarchy update`. The script does
+nothing when the colours are already correct.
+
+The boot splash draws only when the initramfs contains the `omarchy-splash`
+hook. An older installation can still start with Plymouth, because an old
+`/etc/mkinitcpio.conf.d/omarchy_hooks.conf` replaces the list of hooks. Look for
+`omarchy_hooks.conf.pacnew` next to that file.
 
 ## What this repo does not contain
 

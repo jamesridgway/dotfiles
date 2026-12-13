@@ -1,0 +1,46 @@
+#!/bin/bash
+# Give the boot splash, login screen and shutdown icon the Curve colours.
+#
+# Omarchy draws these itself and takes their colours from the theme. The logo
+# is the Omarchy wordmark, drawn in code, and cannot be replaced: only the
+# colours are ours to set. omarchy-theme-set-splash-colors writes them to
+# /var/lib/omarchy/login for the login screen, and to the EFI partition for the
+# boot splash. It does not rebuild the initramfs.
+#
+# Omarchy writes the theme's colours back on every theme change or refresh. The
+# theme-set and post-update hooks in the omarchy package run this script again
+# afterwards. It does nothing when the colours are already in place.
+#
+# omarchy-theme-set-splash-colors is an internal Omarchy command, so an update
+# may change it.
+#
+# Undo with: omarchy-theme-set-splash (after removing the two splash hooks)
+
+set -euo pipefail
+
+# From the Curve brand guidelines. The accent colours the wordmark. Curve Red is
+# kept for a wrong password, because the guidelines note that red reads as an
+# error.
+background="14244b" # Charcoal Blue
+foreground="ffffff" # White
+accent="12bdc5"     # Highlight Turquoise
+error="ee2b52"      # Curve Red
+
+if ! command -v omarchy-theme-set-splash-colors >/dev/null; then
+  echo "splash: omarchy-theme-set-splash-colors is not installed" >&2
+  exit 1
+fi
+
+# The exact text the command writes. It adds a line when one of the copies
+# failed, so a partial write does not match and is tried again.
+expected=$(printf 'background=#%s\nforeground=#%s\naccent=#%s\nerror=#%s' \
+  "$background" "$foreground" "$accent" "$error")
+current=$(cat /var/lib/omarchy/login/colors 2>/dev/null || true)
+
+if [[ $current == "$expected" && -f /var/lib/omarchy/login/shutdown.png ]]; then
+  echo "splash: already set"
+  exit 0
+fi
+
+echo "splash: setting the Curve colours"
+omarchy-theme-set-splash-colors "$background" "$foreground" "$accent" "$error"

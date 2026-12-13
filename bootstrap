@@ -461,15 +461,14 @@ install_plugins
 # ---------------------------------------------------------------------------
 # Setup scripts
 #
-# setup/ holds scripts that change the system rather than $HOME: the Plymouth
-# boot screen, for example, which lives in /usr/share and is baked into the
-# initramfs. They need sudo and they are slow, so they must not run on every
-# bootstrap.
+# setup/ holds scripts that change the system rather than $HOME: the colours of
+# the boot splash, for example, which live on the EFI partition. They can need
+# sudo, so they must not run on every bootstrap.
 #
 # Each script is therefore fingerprinted. The hash covers the script and every
-# sibling file whose name starts with the script's name -- so setup/plymouth is
-# hashed together with setup/plymouth-logo.png, and changing either one causes
-# a re-run. The hash of the last successful run is kept in .state/, which is
+# sibling file whose name starts with the script's name, so an asset such as
+# setup/<name>-logo.png is hashed with its script, and changing either one
+# causes a re-run. The hash of the last successful run is kept in .state/, which is
 # gitignored: it describes this machine, not the repo. A fresh clone has no
 # .state/, so every script runs once on a new machine.
 #

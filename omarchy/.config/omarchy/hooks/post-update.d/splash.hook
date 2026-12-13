@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# Put the Curve colours back on the boot splash and login screen after an
+# update. A theme change is handled by theme-set.d/splash.hook, but an Omarchy
+# migration can write the theme's colours without changing the theme.
+
+set -euo pipefail
+
+# This file is stowed as a symlink into the repo; follow it to find setup/.
+repo=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../../../.." && pwd)
+
+exec "$repo/setup/splash"

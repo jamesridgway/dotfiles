@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# Put the Curve colours back on the boot splash and login screen. Omarchy
+# writes the theme's own colours there on every theme change or refresh, and
+# then runs this hook.
+
+set -euo pipefail
+
+# This file is stowed as a symlink into the repo; follow it to find setup/.
+repo=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../../../.." && pwd)
+
+exec "$repo/setup/splash"
