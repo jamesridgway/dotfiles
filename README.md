@@ -384,7 +384,11 @@ installed. Therefore `bootstrap` tests for the directory of each plugin first.
 `setup/` holds scripts that change the system and not `$HOME`. It is not a stow
 package, and `bootstrap` never stows it.
 
-There are two scripts at present.
+There are three scripts at present.
+
+`setup/lid-suspend` — makes a laptop suspend when you close the lid on external
+power. Read **Sleep and the lid** below. On a machine that is not a laptop, the
+script changes nothing.
 
 `setup/splash` — gives the Curve colours to the boot splash, which includes the
 prompt for the disk encryption passphrase, and to the login screen and the
@@ -431,6 +435,49 @@ The boot splash draws only when the initramfs contains the `omarchy-splash`
 hook. An older installation can still start with Plymouth, because an old
 `/etc/mkinitcpio.conf.d/omarchy_hooks.conf` replaces the list of hooks. Look for
 `omarchy_hooks.conf.pacnew` next to that file.
+
+### Sleep and the lid
+
+Omarchy suspends a laptop when you close the lid on battery, but not on
+external power. Its file `/etc/systemd/logind.conf.d/30-lid-external-power.conf`
+sets `HandleLidSwitchExternalPower=ignore`. The reason is a docked laptop: an
+external display can drop out for a moment, and logind then suspends a machine
+that is in use. The result is that a laptop that only charges stays awake with
+its lid shut.
+
+`setup/lid-suspend` writes `90-lid-suspend.conf` in the same directory. logind
+uses the last value that it reads, so this file wins. Do not edit Omarchy's
+file, because it belongs to the `omarchy-settings` package.
+
+| Lid closed               | Omarchy's default | With this repo |
+|--------------------------|-------------------|----------------|
+| On battery               | Suspends          | Suspends       |
+| On external power        | Stays awake       | Suspends       |
+| With an external display | Stays awake       | Stays awake    |
+
+The last row has a risk, which is the one that Omarchy's file prevents. If the
+external display drops out while the lid is closed, the laptop can suspend. If
+this occurs on a dock, remove the file:
+
+```bash
+sudo rm /etc/systemd/logind.conf.d/90-lid-suspend.conf
+sudo systemctl reload systemd-logind    # do not restart it: that ends the session
+```
+
+To make sure that sleep works, close the lid for two minutes, open it, and run:
+
+```bash
+busctl get-property org.freedesktop.login1 /org/freedesktop/login1 \
+  org.freedesktop.login1.Manager HandleLidSwitchExternalPower    # s "suspend"
+journalctl -b | grep -E 'Lid (closed|opened)|PM: suspend'
+cat /sys/power/suspend_stats/{success,fail,last_hw_sleep}
+```
+
+`last_hw_sleep` is the time, in microseconds, that the hardware was in its
+deepest sleep state during the last suspend. It must be near to the full time
+that the lid was closed. A value of 0 means that the laptop suspended but did
+not save much power. On the ThinkPad (21DC), a test on battery on 2026-12-13
+gave 134 seconds of a 139-second suspend.
 
 ## What this repo does not contain
 

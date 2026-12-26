@@ -1,0 +1,59 @@
+#!/bin/bash
+# Suspend when the lid closes on external power, and not only on battery.
+#
+# Omarchy ships /etc/systemd/logind.conf.d/30-lid-external-power.conf, which
+# makes logind ignore the lid on external power. That stops a docked laptop from
+# suspending when its display drops out for a moment, but it also leaves a
+# laptop that is only charging awake with its lid shut.
+#
+# This script adds a drop-in of its own that sorts after Omarchy's, because the
+# last value that logind reads wins. Omarchy's file belongs to the
+# omarchy-settings package, so an update would undo an edit to it.
+#
+# HandleLidSwitchDocked is left at its default, ignore, so a closed lid still
+# does not suspend while logind sees an external display.
+#
+# Undo with: sudo rm /etc/systemd/logind.conf.d/90-lid-suspend.conf
+#            sudo systemctl reload systemd-logind
+
+set -euo pipefail
+
+dropin=/etc/systemd/logind.conf.d/90-lid-suspend.conf
+
+if ! command -v omarchy-hw-laptop >/dev/null; then
+  echo "lid-suspend: omarchy-hw-laptop is not installed" >&2
+  exit 1
+fi
+
+if ! omarchy-hw-laptop; then
+  echo "lid-suspend: not a laptop; nothing to do"
+  exit 0
+fi
+
+# What logind is really using, which is not always what the files say.
+effective() {
+  busctl get-property org.freedesktop.login1 /org/freedesktop/login1 \
+    org.freedesktop.login1.Manager HandleLidSwitchExternalPower 2>/dev/null || true
+}
+
+expected="# Written by setup/lid-suspend in the dotfiles repo.
+# Overrides 30-lid-external-power.conf from Omarchy.
+[Login]
+HandleLidSwitchExternalPower=suspend"
+
+if [[ $(cat "$dropin" 2>/dev/null || true) == "$expected" && $(effective) == 's "suspend"' ]]; then
+  echo "lid-suspend: already set"
+  exit 0
+fi
+
+echo "lid-suspend: writing $dropin"
+printf '%s\n' "$expected" | sudo install -D -m 644 /dev/stdin "$dropin"
+
+# Reload and do not restart: a restart of systemd-logind ends the session.
+sudo systemctl reload systemd-logind
+
+if [[ $(effective) != 's "suspend"' ]]; then
+  echo "lid-suspend: logind still reports $(effective) for external power" >&2
+  echo "lid-suspend: look for a later drop-in: systemd-analyze cat-config systemd/logind.conf" >&2
+  exit 1
+fi
